@@ -1,0 +1,78 @@
+﻿@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create account";
+    Layout = null;
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create account | Shou</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true">
+</head>
+<body>
+    <main class="login">
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="shape shape-1" aria-hidden="true"></div>
+            <div class="shape shape-2" aria-hidden="true"></div>
+            <div class="shape shape-3" aria-hidden="true"></div>
+            <svg class="wave wave-1" viewBox="0 0 2400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 Q300 10 600 60 T1200 60 T1800 60 T2400 60 V120 H0Z" /></svg>
+            <svg class="wave wave-2" viewBox="0 0 2400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 Q300 110 600 70 T1200 70 T1800 70 T2400 70 V120 H0Z" /></svg>
+
+            <div class="brand">Shou</div>
+
+            <div class="hero-copy">
+                <h1 id="hero-title">Let's get you started.</h1>
+                <p>Create your account and start planning the season ahead.</p>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-inner">
+                <header>
+                    <h2>Create your account</h2>
+                    <p>It only takes a moment.</p>
+                </header>
+
+                <form asp-controller="Account" asp-action="Register" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="error form-error"></div>
+
+                    <div class="field">
+                        <label asp-for="FullName">Full name</label>
+                        <input asp-for="FullName" autocomplete="name" placeholder="Your name">
+                        <span asp-validation-for="FullName" class="error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Email">Email</label>
+                        <input asp-for="Email" type="email" autocomplete="email" placeholder="you@example.com">
+                        <span asp-validation-for="Email" class="error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Password">Password</label>
+                        <input asp-for="Password" autocomplete="new-password" placeholder="At least 8 characters">
+                        <span asp-validation-for="Password" class="error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="ConfirmPassword">Confirm password</label>
+                        <input asp-for="ConfirmPassword" autocomplete="new-password" placeholder="Repeat your password">
+                        <span asp-validation-for="ConfirmPassword" class="error"></span>
+                    </div>
+
+                    <button type="submit" class="primary">Create account</button>
+                </form>
+
+                <p class="alt">Already have an account? <a asp-action="Login">Sign in</a></p>
+            </div>
+        </section>
+    </main>
+    <partial name="_ValidationScriptsPartial" />
+</body>
+</html>

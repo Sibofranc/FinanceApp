@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Authorization;
+using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 
 namespace MVC_App.Models
 {
@@ -13,6 +15,9 @@ namespace MVC_App.Models
         [Required]
         public string? Category { get; set; }
         public DateTime Date {  get; set; } = DateTime.Now;
+
+        public string? UserId { get; set; }
+        public ApplicationUser? User { get; set; }
 
     }
 }

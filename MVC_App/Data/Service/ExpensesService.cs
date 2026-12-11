@@ -18,13 +18,13 @@ namespace MVC_App.Data.Service
 
         }
 
-        public async Task<IEnumerable<Expense>> GetAll()
+        public async Task<IEnumerable<Expense>> GetAll(string userId)
         {
             var expenses = await _context.Expenses.ToListAsync();
             return expenses;
         }
 
-        public IQueryable GetChartData()
+        public IQueryable GetChartData(string userId)
         {
             var data = _context.Expenses
                 .GroupBy(x => x.Category)
