@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MVC_App.Data;
+using MVC_App.Data.Service;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +9,8 @@ builder.Services.AddControllersWithViews();
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<FinanceAppContext>(options => 
 options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+builder.Services.AddScoped<IExpensesService, ExpensesService> ();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
