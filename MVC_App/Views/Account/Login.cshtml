@@ -48,28 +48,30 @@
                 </header>
 
                 <!-- In ASP.NET MVC, replace this with Html.BeginForm / <form asp-action="Login"> and add the antiforgery token -->
-                <form id="login-form" method="post" action="/Account/Login" novalidate>
+                <form id="login-form" method="post" asp-controller="Account" asp-action="Login" novalidate>
+                    @* The antiforgery token is added automatically because method="post" and asp-action are present *@
+
                     <div class="field">
-                        <label for="email">Email</label>
-                        <input id="email" name="Email" type="email" autocomplete="email" placeholder="you@example.com" required>
-                        <p class="error" id="email-error" role="alert"></p>
+                        <label asp-for="Email">Email</label>
+                        <input asp-for="Email" id="email" autocomplete="email" placeholder="you@example.com" />
+                        <p class="error" id="email-error" role="alert"><span asp-validation-for="Email"></span></p>
                     </div>
 
                     <div class="field">
-                        <label for="password">Password</label>
+                        <label asp-for="Password">Password</label>
                         <div class="password-wrap">
-                            <input id="password" name="Password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="8">
+                            <input asp-for="Password" id="password" autocomplete="current-password" placeholder="Your password" />
                             <button type="button" id="toggle-password" class="ghost" aria-label="Show password" aria-pressed="false">Show</button>
                         </div>
-                        <p class="error" id="password-error" role="alert"></p>
+                        <p class="error" id="password-error" role="alert"><span asp-validation-for="Password"></span></p>
                     </div>
 
                     <div class="row">
-                        <label class="check"><input type="checkbox" name="RememberMe"> Keep me signed in</label>
-                        <a href="/Account/ForgotPassword">Forgot password?</a>
+                        <label class="check"><input asp-for="RememberMe" type="checkbox"> Keep me signed in</label>
+                        <a asp-controller="Account" asp-action="ForgotPassword">Forgot password?</a>
                     </div>
 
-                    <p class="error form-error" id="form-error" role="alert"></p>
+                    <p class="error form-error" id="form-error" role="alert" asp-validation-summary="ModelOnly"></p>
                     <button type="submit" class="primary" id="submit">Sign in</button>
                 </form>
 

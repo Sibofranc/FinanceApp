@@ -1,8 +1,66 @@
-﻿@{
+﻿@model DashboardViewModel
+@{
     ViewData["Title"] = "Home Page";
+    Layout = null;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shou – Budget today, see your financial future</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="~/css/styles.css">
+</head>
+<body>
+    <header class="top">
+        <div class="wrap">
+            <a class="brand" href="/">Shou</a>
+            <nav>
+                <a class="hide-sm" href="#features">Features</a>
+                <a asp-controller="Account" asp-action="Login">Log in</a>
+                <a class="btn" asp-controller="Account" asp-action="Register">Create account</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <section class="hero">
+            <div>
+                <h1>Know where your money is headed, not just where it went.</h1>
+                <p class="lead">Track your budget, then see how today's interest rates and inflation could change your savings over the next 20 years.</p>
+                <div class="cta">
+                    <a class="btn" href="/register">Create free account</a>
+                    <a class="btn ghost" href="#features">See how it works</a>
+                </div>
+            </div>
+
+            <div class="sim" aria-labelledby="sim-title">
+                <h2 id="sim-title">Try a projection</h2>
+                <div class="out" id="out-real">$0</div>
+                <div class="sub">in today's dollars after 20 years (<span id="out-nom">$0</span> before inflation)</div>
+                <svg id="chart" viewBox="0 0 480 220" role="img" aria-label="Projected savings over 20 years"></svg>
+                <label class="ctl">Monthly saving <input id="in-save" type="range" min="50" max="2000" step="50" value="400"><output id="o-save"></output></label>
+                <label class="ctl">Yearly return <input id="in-ret" type="range" min="0" max="10" step="0.5" value="5"><output id="o-ret"></output></label>
+                <label class="ctl">Inflation <input id="in-inf" type="range" min="0" max="8" step="0.5" value="3"><output id="o-inf"></output></label>
+            </div>
+        </section>
+
+        <section class="features" id="features">
+            <div><h3>A budget that adapts</h3><p>Set limits by category and see at a glance what you have left this month.</p></div>
+            <div><h3>Projections you can adjust</h3><p>Forecast your balance for the next 1, 5 or 20 years from your real income and spending.</p></div>
+            <div><h3>Built on current conditions</h3><p>Interest rates, inflation and market trends feed into every forecast, so your plan reflects today's economy.</p></div>
+        </section>
+
+        <section class="final">
+            <h2>Start with your own numbers.</h2>
+            <a class="btn" href="/register">Create free account</a>
+        </section>
+    </main>
+
+    <footer><div class="wrap"><span>© Shou</span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div></footer>
+    <script src="~/js/landing.js"></script>
+</body>
+</html>

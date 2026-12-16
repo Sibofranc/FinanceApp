@@ -1,0 +1,62 @@
+﻿@model DashboardViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shou – Ledgerline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="~/css/styles.css">
+</head>
+<body>
+    <header class="top">
+        <div class="wrap">
+            <a class="brand" href="/dashboard">Shou</a>
+            <nav>
+                <a href="/dashboard" aria-current="page">Dashboard</a>
+                <a href="/budget">Budget</a>
+                <a href="/transactions">Transactions</a>
+                <a href="/projections">Projections</a>
+                <!-- MVC: make logout a POST form with an anti-forgery token -->
+                <form method="post" action="/account/logout"><button class="btn ghost" type="submit">Log out</button></form>
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <div class="page-head">
+            <h1 id="greeting">Welcome back</h1>
+            <p id="period"></p>
+        </div>
+
+        <section class="strip" aria-label="Summary" id="strip"></section>
+
+        <div class="grid">
+            <section class="panel" aria-labelledby="proj-h">
+                <h2 id="proj-h">Where your net worth is heading</h2>
+                <p class="sub" id="proj-sub"></p>
+                <div class="tabs" id="tabs" role="group" aria-label="Economic scenario"></div>
+                <svg class="chart" id="chart" viewBox="0 0 560 260" role="img" aria-label="Projected net worth over 10 years"></svg>
+            </section>
+
+            <div>
+                <section class="panel" aria-labelledby="bud-h" style="margin-bottom:24px">
+                    <h2 id="bud-h">This month's budget</h2>
+                    <p class="sub">Spent so far against your limits</p>
+                    <div id="budget"></div>
+                </section>
+                <section class="panel" aria-labelledby="eco-h">
+                    <h2 id="eco-h">Economic factors in your forecast</h2>
+                    <p class="sub" id="eco-sub"></p>
+                    <ul class="factors" id="factors"></ul>
+                </section>
+            </div>
+        </div>
+    </main>
+    <script src="~/js/dashboard.js"></script>
+</body>
+</html>
