@@ -106,5 +106,6 @@
     drawChart(d, active);
   }
 
+    window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
   load().then(d => d && render(d));
 })();

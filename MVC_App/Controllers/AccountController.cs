@@ -57,7 +57,8 @@ namespace MVC_App.Controllers
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
+            Response.Headers["Clear-Site-Data"] = "\"cache\"";
             return RedirectToAction("Index", "Home");
-        }
+        }        
     }
 }

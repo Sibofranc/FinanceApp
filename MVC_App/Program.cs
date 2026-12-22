@@ -49,6 +49,18 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 
 });
+
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(opt =>
+{
+    opt.Cookie.HttpOnly = true;
+    opt.Cookie.IsEssential = true;
+    opt.IdleTimeout = TimeSpan.FromHours(8);
+});
+
+builder.Services.AddHttpClient<BankDataClient>(c => 
+c.BaseAddress = new Uri(builder.Configuration["BankData:BaseUrl"]!));
+builder.Services.AddSingleton<IApiKeyStore, SessionApiKeyStore>();
 var app = builder.Build();
 
 
@@ -63,8 +75,19 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.Use(async (ctx, next) =>
+{
+    if (ctx.User.Identity?.IsAuthenticated == true)
+    {
+        ctx.Response.Headers.CacheControl = "no-store, no-cache, max-age=0";
+        ctx.Response.Headers.Pragma = "no-cache";
+    }
+    await next();
+});
 
 app.MapStaticAssets();
 

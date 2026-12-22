@@ -1,0 +1,13 @@
+﻿@{
+    var msg = ViewData["Message"] as string;
+    var err = ViewData["Error"] as string;
+}
+@if (!string.IsNullOrEmpty(msg))
+{
+    <div class="alert alert-success">@msg
+    </div>            
+}
+@if (!string.IsNullOrEmpty(err))
+{
+    <div class="alert alert-danger">@err</div>
+}

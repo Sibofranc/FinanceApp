@@ -1,0 +1,61 @@
+Date,Description,Amount,Category
+2026-10-01,Rent,-12500.00,Housing
+2026-10-02,Coop Extra,-39.25,Groceries
+2026-10-02,Starbucks,-40.81,Dining
+2026-10-04,Cinema,-12.98,Entertainment
+2026-10-04,Telenor,-42.54,Utilities
+2026-10-05,Starbucks,-25.86,Dining
+2026-10-06,Bolt,-10.64,Transport
+2026-10-08,REMA 1000,-55.37,Groceries
+2026-10-08,Sushi Bar,-20.55,Dining
+2026-10-09,REMA 1000,-46.61,Groceries
+2026-10-10,Starbucks,-18.12,Dining
+2026-10-13,Hafslund Storm,-96.37,Utilities
+2026-10-13,Sushi Bar,-20.43,Dining
+2026-10-15,Hafslund Storm,-75.94,Utilities
+2026-10-16,Coop Extra,-28.74,Groceries
+2026-10-19,REMA 1000,-70.12,Groceries
+2026-10-21,Coop Extra,-31.98,Groceries
+2026-10-22,Spotify,-10.77,Entertainment
+2026-10-23,REMA 1000,-74.11,Groceries
+2026-10-25,Salary ACME AS,38000.00,Income
+2026-11-01,Rent,-12500.00,Housing
+2026-11-05,REMA 1000,-63.92,Groceries
+2026-11-06,Starbucks,-43.01,Dining
+2026-11-07,Circle K,-25.87,Transport
+2026-11-07,Spotify,-8.06,Entertainment
+2026-11-09,REMA 1000,-76.35,Groceries
+2026-11-09,Telenor,-107.43,Utilities
+2026-11-10,Netflix,-11.59,Entertainment
+2026-11-10,Telenor,-111.83,Utilities
+2026-11-10,Telenor,-48.92,Utilities
+2026-11-13,Netflix,-24.95,Entertainment
+2026-11-14,Cinema,-15.80,Entertainment
+2026-11-16,Telenor,-117.69,Utilities
+2026-11-18,Circle K,-10.00,Transport
+2026-11-18,Starbucks,-31.86,Dining
+2026-11-21,Netflix,-14.54,Entertainment
+2026-11-22,Kiwi,-78.92,Groceries
+2026-11-23,Coop Extra,-28.02,Groceries
+2026-11-24,Telenor,-57.01,Utilities
+2026-11-25,Salary ACME AS,38000.00,Income
+2026-12-01,Rent,-12500.00,Housing
+2026-12-04,Coop Extra,-64.18,Groceries
+2026-12-04,Hafslund Storm,-98.55,Utilities
+2026-12-04,Ruter,-52.28,Transport
+2026-12-08,Cinema,-10.25,Entertainment
+2026-12-09,Ruter,-23.59,Transport
+2026-12-11,Starbucks,-10.72,Dining
+2026-12-12,Telenor,-41.56,Utilities
+2026-12-15,Hafslund Storm,-114.31,Utilities
+2026-12-15,Netflix,-9.60,Entertainment
+2026-12-16,Sushi Bar,-29.22,Dining
+2026-12-18,REMA 1000,-39.49,Groceries
+2026-12-19,Bolt,-55.52,Transport
+2026-12-19,Hafslund Storm,-87.08,Utilities
+2026-12-19,Netflix,-12.51,Entertainment
+2026-12-19,REMA 1000,-28.99,Groceries
+2026-12-20,Telenor,-59.44,Utilities
+2026-12-21,Hafslund Storm,-52.23,Utilities
+2026-12-24,Circle K,-26.94,Transport
+2026-12-25,Salary ACME AS,38000.00,Income

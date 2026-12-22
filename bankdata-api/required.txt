@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+python-multipart
+xlrd>=2.0.1
+openpyxl
+defusedxml
+# dev only: sample data and tests
+xlwt
+pytest
+httpx
+pymysql
+cryptography

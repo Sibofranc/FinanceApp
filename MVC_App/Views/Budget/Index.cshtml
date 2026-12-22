@@ -1,0 +1,120 @@
+﻿@model MVC_App.Models.BudgetVm
+@{
+    ViewData["Title"] = "Budget";
+    ViewData["Message"] = Model.Message;
+    ViewData["Error"] = Model.Error;
+    var pv = Model.Preview;
+}
+
+<h1 class="mb-3">Budget</h1>
+<partial name="_Alerts" />
+
+@if (pv != null)
+{
+    @* ---------- PREVIEW: shown after upload, before saving ---------- *@
+    <div class="card border-primary mb-4">
+        <div class="card-body">
+            <h5>Review before saving</h5>
+            <p>
+                Found <strong>@pv.TotalRows</strong> records in your @pv.Format.ToUpper() file:
+                <strong>@pv.NewRows</strong> new, <strong>@pv.DuplicateRows</strong> already saved.
+                Income @pv.TotalIncome.ToString("N2"), expenses @pv.TotalExpenses.ToString("N2").
+            </p>
+            @if (pv.ErrorCount > 0)
+            {
+                <div class="alert alert-warning py-2">
+                    @pv.ErrorCount row(s) will be skipped, e.g. @string.Join("; ", pv.Errors.Take(3))
+                </div>
+            }
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in pv.Sample)
+                        {
+                            <tr>
+                                <td>@r.Date</td>
+                                <td>@r.Description</td>
+                                <td>@r.Category</td>
+                                <td class="text-end">@r.Amount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (pv.TotalRows > pv.Sample.Count)
+            {
+                <div class="text-muted small mb-2">Showing the first @pv.Sample.Count rows.</div>
+            }
+            <div class="d-flex gap-2">
+                <form asp-action="Save" method="post">
+                    <input type="hidden" name="token" value="@pv.Token" />
+                    <button class="btn btn-primary" disabled="@(pv.NewRows == 0)">Save @pv.NewRows records</button>
+                </form>
+                <form asp-action="Discard" method="post">
+                    <input type="hidden" name="token" value="@pv.Token" />
+                    <button class="btn btn-outline-secondary">Discard</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    @* ---------- UPLOAD FORM ---------- *@
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5>Upload bank records</h5>
+            <p class="text-muted">CSV, XML or XLS, up to 5 MB. You'll see a preview and choose whether to save.</p>
+            <form asp-action="Upload" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label" for="file">File</label>
+                    <input class="form-control" id="file" type="file" name="file" accept=".csv,.xml,.xls,.xlsx" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="account">Account name</label>
+                    <input class="form-control" id="account" name="account" value="Checking" />
+                </div>
+                <div class="col-md-3"><button class="btn btn-primary w-100">Upload &amp; preview</button></div>
+            </form>
+        </div>
+    </div>
+}
+
+@* ---------- BUDGETS ---------- *@
+<h5>Monthly budgets@(Model.Month != null ? $" ({Model.Month})" : "")</h5>
+<form asp-action="SetBudget" method="post" class="row g-2 mb-3">
+    <div class="col-md-4"><input class="form-control" name="category" placeholder="Category, e.g. Groceries" required /></div>
+    <div class="col-md-3"><input class="form-control" name="limit" type="number" min="0" step="0.01" placeholder="Monthly limit" required /></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary">Set budget</button></div>
+</form>
+
+@if (Model.Categories.Any())
+{
+    <table class="table">
+        <thead><tr><th>Category</th><th class="text-end">Spent</th><th class="text-end">Budget</th><th style="width:30%">Progress</th></tr></thead>
+        <tbody>
+            @foreach (var c in Model.Categories.Where(c => c.Spent > 0 || c.Budget != null))
+            {
+                var pct = c.Budget is > 0 ? Math.Min(100, (int)(c.Spent / c.Budget.Value * 100)) : 0;
+                <tr>
+                    <td>@c.Category</td>
+                    <td class="text-end">@c.Spent.ToString("N2")</td>
+                    <td class="text-end">@(c.Budget?.ToString("N2") ?? "–")</td>
+                    <td>
+                        @if (c.Budget != null)
+                        {
+                            <div class="progress">
+                                <div class="progress-bar @(c.OverBudget ? "bg-danger" : "")" style="width:@pct%">@pct%</div>
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p class="text-muted">Nothing to show yet. Upload a file, then set budgets per category.</p>
+}

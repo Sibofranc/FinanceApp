@@ -18,11 +18,12 @@
             <a class="brand" href="/dashboard">Shou</a>
             <nav>
                 <a href="/dashboard" aria-current="page">Dashboard</a>
-                <a href="/budget">Budget</a>
+                <a asp-controller="Budget" asp-action="Index">Budget</a>
                 <a href="/transactions">Transactions</a>
                 <a href="/projections">Projections</a>
-                <!-- MVC: make logout a POST form with an anti-forgery token -->
-                <form method="post" action="/account/logout"><button class="btn ghost" type="submit">Log out</button></form>
+                
+                <form method="post" asp-controller="Account" asp-action="Logout">
+                    <button class="btn ghost" type="submit">Log out</button></form>
             </nav>
         </div>
     </header>

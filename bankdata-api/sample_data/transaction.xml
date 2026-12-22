@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transaction>
+ <transaction><date>2026-10-01</date><description>Rent</description><amount>-12500.00</amount><category>Housing</category></transaction>
+ <transaction><date>2026-10-02</date><description>Coop Extra</description><amount>-39.25</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-10-02</date><description>Starbucks</description><amount>-40.81</amount><category>Dining</category></transaction>
+ <transaction><date>2026-10-04</date><description>Cinema</description><amount>-12.98</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-10-04</date><description>Telenor</description><amount>-42.54</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-10-05</date><description>Starbucks</description><amount>-25.86</amount><category>Dining</category></transaction>
+ <transaction><date>2026-10-06</date><description>Bolt</description><amount>-10.64</amount><category>Transport</category></transaction>
+ <transaction><date>2026-10-08</date><description>REMA 1000</description><amount>-55.37</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-10-08</date><description>Sushi Bar</description><amount>-20.55</amount><category>Dining</category></transaction>
+ <transaction><date>2026-10-09</date><description>REMA 1000</description><amount>-46.61</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-10-10</date><description>Starbucks</description><amount>-18.12</amount><category>Dining</category></transaction>
+ <transaction><date>2026-10-13</date><description>Hafslund Storm</description><amount>-96.37</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-10-13</date><description>Sushi Bar</description><amount>-20.43</amount><category>Dining</category></transaction>
+ <transaction><date>2026-10-15</date><description>Hafslund Storm</description><amount>-75.94</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-10-16</date><description>Coop Extra</description><amount>-28.74</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-10-19</date><description>REMA 1000</description><amount>-70.12</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-10-21</date><description>Coop Extra</description><amount>-31.98</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-10-22</date><description>Spotify</description><amount>-10.77</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-10-23</date><description>REMA 1000</description><amount>-74.11</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-10-25</date><description>Salary ACME AS</description><amount>38000.00</amount><category>Income</category></transaction>
+ <transaction><date>2026-11-01</date><description>Rent</description><amount>-12500.00</amount><category>Housing</category></transaction>
+ <transaction><date>2026-11-05</date><description>REMA 1000</description><amount>-63.92</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-11-06</date><description>Starbucks</description><amount>-43.01</amount><category>Dining</category></transaction>
+ <transaction><date>2026-11-07</date><description>Circle K</description><amount>-25.87</amount><category>Transport</category></transaction>
+ <transaction><date>2026-11-07</date><description>Spotify</description><amount>-8.06</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-11-09</date><description>REMA 1000</description><amount>-76.35</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-11-09</date><description>Telenor</description><amount>-107.43</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-11-10</date><description>Netflix</description><amount>-11.59</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-11-10</date><description>Telenor</description><amount>-111.83</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-11-10</date><description>Telenor</description><amount>-48.92</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-11-13</date><description>Netflix</description><amount>-24.95</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-11-14</date><description>Cinema</description><amount>-15.80</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-11-16</date><description>Telenor</description><amount>-117.69</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-11-18</date><description>Circle K</description><amount>-10.00</amount><category>Transport</category></transaction>
+ <transaction><date>2026-11-18</date><description>Starbucks</description><amount>-31.86</amount><category>Dining</category></transaction>
+ <transaction><date>2026-11-21</date><description>Netflix</description><amount>-14.54</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-11-22</date><description>Kiwi</description><amount>-78.92</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-11-23</date><description>Coop Extra</description><amount>-28.02</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-11-24</date><description>Telenor</description><amount>-57.01</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-11-25</date><description>Salary ACME AS</description><amount>38000.00</amount><category>Income</category></transaction>
+ <transaction><date>2026-12-01</date><description>Rent</description><amount>-12500.00</amount><category>Housing</category></transaction>
+ <transaction><date>2026-12-04</date><description>Coop Extra</description><amount>-64.18</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-12-04</date><description>Hafslund Storm</description><amount>-98.55</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-12-04</date><description>Ruter</description><amount>-52.28</amount><category>Transport</category></transaction>
+ <transaction><date>2026-12-08</date><description>Cinema</description><amount>-10.25</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-12-09</date><description>Ruter</description><amount>-23.59</amount><category>Transport</category></transaction>
+ <transaction><date>2026-12-11</date><description>Starbucks</description><amount>-10.72</amount><category>Dining</category></transaction>
+ <transaction><date>2026-12-12</date><description>Telenor</description><amount>-41.56</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-12-15</date><description>Hafslund Storm</description><amount>-114.31</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-12-15</date><description>Netflix</description><amount>-9.60</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-12-16</date><description>Sushi Bar</description><amount>-29.22</amount><category>Dining</category></transaction>
+ <transaction><date>2026-12-18</date><description>REMA 1000</description><amount>-39.49</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-12-19</date><description>Bolt</description><amount>-55.52</amount><category>Transport</category></transaction>
+ <transaction><date>2026-12-19</date><description>Hafslund Storm</description><amount>-87.08</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-12-19</date><description>Netflix</description><amount>-12.51</amount><category>Entertainment</category></transaction>
+ <transaction><date>2026-12-19</date><description>REMA 1000</description><amount>-28.99</amount><category>Groceries</category></transaction>
+ <transaction><date>2026-12-20</date><description>Telenor</description><amount>-59.44</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-12-21</date><description>Hafslund Storm</description><amount>-52.23</amount><category>Utilities</category></transaction>
+ <transaction><date>2026-12-24</date><description>Circle K</description><amount>-26.94</amount><category>Transport</category></transaction>
+ <transaction><date>2026-12-25</date><description>Salary ACME AS</description><amount>38000.00</amount><category>Income</category></transaction>
+</transaction>
