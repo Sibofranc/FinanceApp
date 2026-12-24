@@ -6,7 +6,8 @@ from .security import current_user, hash_key, new_key, require_admin
 from .parsers import parse_file
 from datetime import date as Date
 from decimal import Decimal
-import hashlib, json, secrets, pymysql
+from collections import defaultdict
+import hashlib, json, secrets, pymysql, calendar
 
 MAX_UPLOAD = 5 * 1024 * 1024
 DUPLICATE_KEY = 1062
@@ -19,14 +20,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Bank Data API", lifespan=lifespan)
 
+#---------------------------------------Checking the DB connection status-------------------------------------------
 @app.get("/health")
 def health(conn=Depends(get_conn)):
     conn.execute("SELECT 1")
     return {"status": "ok", "database": "connected"}
 
 class UserIn(BaseModel):
-    name: str = Field(min_legth=1, max_length=100)
-    
+    name: str = Field(min_length=1, max_length=100)
+
+#---------------------------------------------Connecting as the admin and adding a user-----------------------------------------   
 @app.post("/admin/users", status_code=201)
 def create_user(body: UserIn, _=Depends(require_admin), conn=Depends(get_conn)):
     user_id = conn.execute("INSERT INTO users(name) VALUES(?)", (body.name,)).lastrowid
@@ -35,11 +38,11 @@ def create_user(body: UserIn, _=Depends(require_admin), conn=Depends(get_conn)):
     conn.commit()
     return {"user_id": user_id, "api_key": key, "note": "Store this key now; it cannot be shown again."}
 
-
+#-------------------------------------------Generating a new user apikey------------------------------------------------------
 @app.post("/admin/users/{user_id}/rotate-key")
 def rotate_key(user_id: int, _=Depends(require_admin), conn=Depends(get_conn)):
     if not conn.execute("SELECT 1 AS found FROM users WHERE id = ?", (user_id,)).fetchone():
-        raise HTTPException(401, "No such user")
+        raise HTTPException(404, "No such user")
     
     conn.execute("UPDATE api_keys SET revoked = 1 WHERE user_id = ?", (user_id,))
     key = new_key()
@@ -47,7 +50,7 @@ def rotate_key(user_id: int, _=Depends(require_admin), conn=Depends(get_conn)):
     conn.commit()
     return {"user_id": user_id, "api_key": key}
 
-
+#------------------------------------------------Checking if the user exists-------------------------------------------------
 @app.get("/me")
 def me(user_id: int = Depends(current_user), conn = Depends(get_conn)):
     return conn.execute("SELECT id, name, created_at FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -75,7 +78,7 @@ def _fingerprints(records: list[dict], default_account: str) -> list[tuple[str, 
         n = seen[base] = seen.get(base, 0) + 1
         out.append((acct, hashlib.sha256(f"{base}|{n}".encode()).hexdigest()))
         
-        return out
+    return out
     
 def get_account_id(conn, user_id: int, name: str) -> int:
     """Getting the user's account by name"""
@@ -103,6 +106,7 @@ def _insert_records(conn, user_id: int, fmt: str, records: list[dict], default_a
             duplicates +=1
     return imported, duplicates
 
+#------------------------------------------------------Preview---------------------------------------------
 @app.post("/import/preview")
 async def import_preview(file: UploadFile = File(...), account: str = Form("Imported"),
                          user_id: int = Depends(current_user), conn = Depends(get_conn)):
@@ -118,6 +122,11 @@ async def import_preview(file: UploadFile = File(...), account: str = Form("Impo
             already_saved += 1
             
     token = secrets.token_urlsafe(16)
+    conn.execute(
+        "INSERT INTO import_staging (token, user_id, filename, fmt, account, rows_json) "
+        "VALUES (?,?,?,?,?,?)",
+        (token, user_id, file.filename, fmt, account, json.dumps(records, default=str())),
+    )
     conn.commit()
     
     return {
@@ -134,7 +143,8 @@ async def import_preview(file: UploadFile = File(...), account: str = Form("Impo
         "error_count": len(errors),
         
     }    
-    
+
+#-------------------------------------------------------Saving of the previewed files--------------------------------    
 @app.post("/import/{token}/commit")
 def import_commit(token: str, user_id: int = Depends(current_user), conn=Depends(get_conn)):
     """Clicking save"""
@@ -143,7 +153,7 @@ def import_commit(token: str, user_id: int = Depends(current_user), conn=Depends
     if not row:
         raise HTTPException(404, "Preview not found or expired; upload the file again")
     imported, duplicates = _insert_records(conn, user_id, row["fmt"], json.loads(row["rows_json"]), row["account"])
-    conn.excute("DELETE FROM import_staging WHERE token = ?", (token,))
+    conn.execute("DELETE FROM import_staging WHERE token = ?", (token,))
     conn.commit()
     return {"format": row["fmt"], "imported": imported, "duplicates_skipped": duplicates}
 
@@ -162,7 +172,7 @@ TX_SELECT = ("SELECT t.id, t.date, t.description, t.amount_cents, t.category, t.
 def tx_dict(r) -> dict:
     """Shaping the API returns"""
     return {"id" : r["id"], "date": r["date"].isoformat(), "description": r["description"],
-            "amount": r["amount_cents"] / 100, "category": r["category"], "account": r["accounts"],
+            "amount": r["amount_cents"] / 100, "category": r["category"], "account": r["account"],
             "source": r["source"]}
     
 @app.get("/accounts")
@@ -170,7 +180,7 @@ def list_accounts(user_id: int = Depends(current_user), conn = Depends(get_conn)
     rows = conn.execute(
         "SELECT a.name, COUNT(t.id) AS transactions, COALESCE(SUM(t.amount_cents), 0) AS balance_cents "
         "FROM accounts a LEFT JOIN transactions t ON t.account_id = a.id "
-        "WHERE a.user_id = ? GROUP BY a.id, a.name OREDER BY a.name", (user_id,)
+        "WHERE a.user_id = ? GROUP BY a.id, a.name ORDER BY a.name", (user_id,)
     ).fetchall()
     
     return [{"name": r["name"], "transactions": r["transactions"], "balance": r["balance_cents"] / 100}
@@ -210,19 +220,19 @@ def list_transactions(
         sql += " AND a.name = ?"
         params.append(account)
     
-    sql += " OREDER BY t.date DESC, t.id DESC LIMIT ? OFFSET ?"
+    sql += " ORDER BY t.date DESC, t.id DESC LIMIT ? OFFSET ?"
     rows = conn.execute(sql, params + [limit, offset]).fetchall()
     return {"count": len(rows), "items": [{k: v for k, v in tx_dict(r).items() if k in wanted}
             for r in rows]}
     
     
-    #---------------------------------------------- Manual entry ---------------------------------------------------
+#---------------------------------------------- Manual entry ---------------------------------------------------
     
 class TxIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     date: Date
     description: str = Field(min_length=1, max_length=255)
-    amount: Decimal = Field(max_digits=12, decimal_place=2, description="negative = expense, positive = income")
+    amount: Decimal = Field(max_digits=12, decimal_places=2, description="negative = expense, positive = income")
     category: str = Field("Uncategorized", min_length=1, max_length=64)
     account: str = Field("Manual", min_length=1, max_length=64)
     
@@ -241,8 +251,8 @@ def _get_tx(conn, user_id: int, tx_id: int):
 def add_transaction(body: TxIn, user_id: int = Depends(current_user), conn=Depends(get_conn)):
     tx_id = conn.execute(
         "INSERT INTO transactions(user_id, account_id, date, description, amount_cents, category, source)"
-        "VALUES (?,?,?,?,?,?, 'manual)",
-        (user_id, get_account_id(conn, user_id, body.account), body.description, _cents(body), body)
+        "VALUES (?,?,?,?,?,?, 'manual')",
+        (user_id, get_account_id(conn, user_id, body.account), body.date, body.description, _cents(body), body.category)
     ).lastrowid
     conn.commit()
     return tx_dict(_get_tx(conn, user_id, tx_id))
@@ -263,5 +273,201 @@ def delete_transaction(tx_id: int, user_id: int = Depends(current_user), conn=De
     if _get_tx(conn, user_id, tx_id)["source"] != "manual":
         raise HTTPException(403, "Imported transactions are read-only; only manual ones can be deleted")
     conn.execute("DELETE FROM transactions WHERE id = ? AND user_id = ?", (tx_id, user_id))
-    conn.commit
+    conn.commit()
+
+#------------------------------------------Budgets-------------------------------------
+class BudgetIn(BaseModel):
+    monthly_limit: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
     
+@app.put("/budgets/{category:path}")
+def set_budget(category: str, body: BudgetIn, user_id: int = Depends(current_user), conn=Depends(get_conn)):
+    """Set or update the user's monthly limit for a category."""
+    category = category.strip()
+    if not category or len(category) > 64:
+        raise HTTPException(422, "Category must be 1-64 charactes")
+    cents = int(body.monthly_limit * 100)
+    conn.execute(
+        "INSERT INTO budgets(user_id, category, monthly_limit_cents) VALUES (?,?,?) "
+        "ON DUPLICATE KEY UPDATE monthly_limit_cents = ?",
+        (user_id, category, cents, cents)
+    )
+    conn.commit()
+    return {"category": category, "monthly_limit": cents / 100}
+
+@app.get("/budgets")
+def list_budgets(user_id: int = Depends(current_user), conn=Depends(get_conn)):
+    rows = conn.execute("SELECT category, monthly_limit_cents FROM budgets WHERE user_id = ? ORDER BY category ",
+                        (user_id,)).fetchall()
+    return [{"category": r["category"], "monthly_limit": r["monthly_limit_cents"] / 100} for r in rows]
+
+@app.delete("/budgets/{category:path}", status_code=204)
+def delete_budgets(category: str, user_id: int = Depends(current_user), conn = Depends(get_conn)):
+        conn.execute("DELETE FROM budgets WHERE user_id = ? AND category = ?", (user_id, category.strip()))
+        conn.commit()
+        
+#--------------------------------------Monthly summary: spent vs budget------------------------------------
+
+def _latest_date(conn, user_id: int) -> Date | None:
+    return conn.execute("SELECT MAX(date) AS d FROM transactions WHERE user_id = ?", (user_id,)).fetchone()["d"]
+
+@app.get("/summary")
+def summary(month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$",
+                                      description="YYYY-MM; default = latest month that has data"),
+            user_id: int = Depends(current_user), conn=Depends(get_conn)):
+    if month is None:
+        latest = _latest_date(conn, user_id) or Date.today()
+        month = latest.strftime("%Y-%m")
+    year, mon = int(month[:4]), int(month[5:7])
+    start = Date(year, mon, 1)
+    end = Date(year + (mon == 12), mon % 12 + 1, 1)
+    
+    spent = {r["category"]: r for r in conn.execute(
+        "SELECT category, "
+        "COALESCE(SUM(CASE WHEN amount_cents < 0 THEN -amount_cents ELSE 0 END), 0) AS spent, "
+        "COALESCE(SUM(CASE WHEN amount_cents > 0 THEN amount_cents ELSE 0 END), 0) AS income "
+        "FROM transactions WHERE user_id = ? AND date >= ? AND date < ? GROUP BY category",
+        (user_id, start, end)
+    ).fetchall()}
+    limits = {r["category"]: r["monthly_limit_cents"] for r in conn.execute(
+        "SELECT category, monthly_limit_cents FROM budgets WHERE user_id = ?",
+        (user_id,)
+    ).fetchall()}
+    
+    categories, total_spent, total_income = [], 0, 0
+    for cat in sorted(set(spent) | set(limits)):
+        s = spent[cat]["spent"] if cat in spent else 0
+        inc = spent[cat]["income"] if cat in spent else 0
+        limit = limits.get(cat)
+        total_spent += s
+        total_income += inc
+        categories.append({
+            "category": cat, "spent": s / 100, "income": inc / 100,
+            "budget": None if limit is None else limit / 100,
+            "remaining": None if limit is None else (limit - s) / 100,
+            "over_budget": limit is not None and s > limit,
+        })
+    return {"month": month, "total_spent": total_spent / 100, "total_income": total_income / 100,
+            "net": (total_income - total_spent) / 100, "categories": categories}
+    
+#---------------------------------Predictions--------------------------------------------
+
+def _month_add(month: str, delta: int) -> str:
+    """'2026-12 + 1 -> '2027-01"""
+    idx = int(month[:4]) * 12 + int(month[5:7]) - 1 + delta
+    return f"{idx // 12:04d}-{idx % 12 + 1:02d}"
+
+def build_predictions(conn, user_id: int, month: str | None = None) -> dict | None:
+    """A transparent, rule-based forecast (not machine learning):
+       * history  = up to 3 previous months that have data; baseline = their average per category
+       * month already complete              -> projected = what was actually spent
+       * no history                          -> projected = spend so far / days elapsed * days in month (pace)
+       * spent so far <= baseline            -> projected = baseline (expect a typical month)
+       * spent so far  > baseline            -> projected = pace (already running hot)
+       * next month = average of this month's projection and the 2 months before it
+       'Days elapsed' is the day of the latest transaction in the data."""
+       
+    latest = _latest_date(conn, user_id)
+    if latest is None:
+        return None
+    latest_m = latest.strftime("%Y-%m")
+    month = month or latest_m
+    dim = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]
+    if month == latest_m:
+        elapsed = latest.day
+    elif month < latest_m:
+        elapsed = dim
+    else:
+        elapsed = 0
+        
+    spent: dict[str, dict[str, int]] = defaultdict(dict)
+    income: dict[str, int] = defaultdict(int)
+    months_with_data = set()
+    for r in conn.execute(
+        "SELECT DATE_FORMAT(date, '%Y-%m') AS mo, category, "
+        "SUM(CASE WHEN amount_cents < 0 THEN -amount_cents ELSE 0 END) AS spent, "
+        "SUM(CASE WHEN amount_cents > 0 THEN amount_cents ELSE 0 END) AS income "
+        "FROM transactions WHERE user_id = ? GROUP BY mo, category", (user_id,)
+    ).fetchall():
+        months_with_data.add(r["mo"])
+        spent[r["category"]][r["mo"]] = r["spent"]
+        income[r["mo"]] += r["income"]
+    limits = {r["category"]: r["monthly_limit_cents"] for r in conn.execute(
+        "SELECT category, monthly_limit_cents FROM budgets WHERE user_id = ?", (user_id,)
+    ).fetchall()}
+    
+    prev = [mo for mo in (_month_add(month, -i) for i in (1, 2, 3)) if mo in months_with_data]
+    
+    cats, next_total = [], 0.0
+    for cat, by_month in spent.items():
+        if not any (by_month.values()):
+            continue
+        hist = [by_month.get(mo, 0) for mo in prev]
+        s = by_month.get(month, 0)
+        pace = s / elapsed * dim if elapsed else 0
+        if elapsed >= dim:
+            proj, basis = s, "actual"
+        elif hist:
+            baseline = sum(hist) / len(hist)
+            proj, basis = (baseline, "history") if s <= baseline else (pace, "pace")
+        else:
+            proj, basis = pace, "pase"
+            
+        proj = max(proj, s)
+        next_total += (proj + sum(hist[:2])) / (1 + len(hist[:2]))
+        limit = limits.get(cat)
+        status = ("no_budgets" if limit is None else "over" if s > limit
+                  else "at_risk" if proj > limit else "ok")
+        cats.append({"category": cat, "spent_so_far": s / 100, "projected": round(proj) / 100,
+                     "budget": None if limit is None else limit / 100, "status": status, "basis": basis})
+        
+    cats.sort(key=lambda c: -c["projected"])
+    
+    inc_so_far = income.get(month, 0)
+    hist_inc = [income.get(mo, 0) for mo in prev]
+    proj_inc = max(inc_so_far, sum(hist_inc) / len(hist_inc)) if hist_inc and elapsed < dim else inc_so_far
+    next_inc = (proj_inc + sum(hist_inc[:2])) / (1 + len(hist_inc[:2]))
+    proj_spend = sum(c["projected"] for c in cats)
+    return {
+        "month": month, "days_elapsed": elapsed, "days_in_month": dim,
+        "confidence": "low" if not prev else "medium" if len(prev) < 3 else "high",
+        "method": "Averages up to 3 previous months per category, switching to your current pace "
+                  "when you are already above that average.",
+        "totals": {"spent_so_far": round(sum(c["spent_so_far"] for c in cats), 2),
+                   "projected_spend": round(proj_spend, 2),
+                   "projected_income": round(proj_inc) / 100,
+                   "projected_net": round(proj_inc / 100 - proj_spend, 2)},
+        "categories": cats,
+        "next_month": {"month": _month_add(month, 1), "projected_spend": round(next_total) / 100,
+                       "projected_income": round(next_inc) / 100, "projected_net": round(next_inc / 100 - next_total / 100, 2)},
+        
+    }
+    
+@app.get("/predictions")
+def predictions(month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
+                user_id: int = Depends(current_user), conn=Depends(get_conn)):
+    result = build_predictions(conn, user_id, month)
+    if result is None:
+        raise HTTPException(404, "No transactions yet; import a file or add one manually")
+    return result
+
+#--------------------------Dashboard: everything the home page needs-----------------------------------------
+
+@app.get("/dashboard")
+def dashboard(user_id: int = Depends(current_user), conn=Depends(get_conn)):
+    pred = build_predictions(conn, user_id)
+    if pred is None:
+        return {"has_data": False}
+    accounts = list_accounts(user_id=user_id, conn=conn)
+    return {
+        "has_data": True,
+        "account_count": len(accounts),
+        "transaction_count": sum(a["transactions"] for a in accounts),
+        "balance": round(sum(a["balance"] for a in accounts), 2),
+        "month": pred["month"],
+        "summary": summary(month=pred["month"], user_id=user_id, conn=conn),
+        "recent_transactions": list_transactions(
+            from_ = None, to = None, category = None, account = None, fields = None,
+            limit = 5, offset = 0, user_id = user_id, conn = conn) ["items"],
+        "prediction": pred,
+        }
+

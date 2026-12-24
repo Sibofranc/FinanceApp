@@ -69,7 +69,7 @@ def connect() -> Conn:
         host=os.environ.get("DB_HOST", "localhost"),
         port=int(os.environ.get("DB_PORT", "3305")),
         user=os.environ.get("DB_USER", "bankdata_app"),
-        passwd=os.environ.get("DB_PASSWORD", ""),
+        password=os.environ.get("DB_PASSWORD", ""),
         database=os.environ.get("DB_NAME", "bankdata"),
         charset="utf8mb4",
         cursorclass=DictCursor,

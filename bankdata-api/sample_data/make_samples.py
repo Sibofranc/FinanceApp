@@ -38,7 +38,7 @@ with open(os.path.join(here, "transaction.xml"), "w") as f:
     f.write("</transaction>\n")
     
 wb = xlwt.Workbook()
-ws = wb.add_sheet("Transactions")
+ws = wb.add_sheet("Transaction")
 datefmt = xlwt.easyxf(num_format_str="YYYY-MM-DD")
 for c, h in enumerate(["Date", "Description", "Debit", "Credit", "Category"]):
     ws.write(0, c, h)
@@ -48,5 +48,5 @@ for r, (d, desc, amt, cat) in enumerate(rows, start=1):
     ws.write(r, 2 if amt < 0 else 3, abs(amt))
     ws.write(r, 4, cat)
     
-wb.save(os.path.join(here, "transactions.xls"))
+wb.save(os.path.join(here, "transaction.xls"))
 print(len(rows), "rows written")

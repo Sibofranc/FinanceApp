@@ -84,7 +84,7 @@ def normalize_row(raw: dict) -> dict:
     
     return {
         "date": parse_date(rec["date"]).isoformat(),
-        "description": str(rec.get("description", "(no decription)")).strip()[:255],
+        "description": str(rec.get("description", "(no description)")).strip()[:255],
         "amount_cents": cents,
         "category": str(rec.get("category", "Uncategorized")).strip()[:64] or "Uncategorized",
         "account": str(rec["account"]).strip()[:64] if "account" in rec else None,
