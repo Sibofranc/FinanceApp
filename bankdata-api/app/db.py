@@ -9,6 +9,7 @@ from pymysql.cursors import DictCursor
 TABLES = [
     """CREATE TABLE IF NOT EXISTS users(
     id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, 
+    external_ref VARCHAR(128) NULL UNIQUE,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     
     """CREATE TABLE IF NOT EXISTS api_keys (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL,
@@ -78,11 +79,24 @@ def connect() -> Conn:
     )
     return Conn(raw)
 
+def _ensure_column(conn, table: str, column: str, definition: str) -> None:
+    exists = conn.execute(
+        "SELECT COUNT(*) AS n FROM information_schema.COLUMNS "
+        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?", (table, column)
+    ).fetchone()["n"]
+    if not exists:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
 def init_db() -> None:
     conn = connect()
     for statement in TABLES:
-        conn.execute(statement)
-        
+        try:
+            conn.execute(statement)
+        except Exception:
+            print("\nFAILED STATEMENT:\n", statement, "\n")
+            raise
+    
+    _ensure_column(conn, "users", "external_ref", "VARCHAR(128) NULL UNIQUE")    
     conn.commit()
     conn.close()
     

@@ -11,7 +11,7 @@ import hashlib, json, secrets, pymysql, calendar
 
 MAX_UPLOAD = 5 * 1024 * 1024
 DUPLICATE_KEY = 1062
-
+MAX_ACTIVE_KEYS = 5
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -50,6 +50,41 @@ def rotate_key(user_id: int, _=Depends(require_admin), conn=Depends(get_conn)):
     conn.commit()
     return {"user_id": user_id, "api_key": key}
 
+class LinkIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    external_ref: str = Field(min_length=1, max_length=128, description="the user's id in YOUR app")
+    name: str = Field("User", min_length=1, max_length=100)
+    create: bool = Field(True, description="false = only look the user up (404 if they have no data yet)")
+    
+@app.post("/admin/users/link")
+def link_user(body: LinkIn, _=Depends(require_admin), conn=Depends(get_conn)):
+    row = conn.execute("SELECT id FROM users WHERE external_ref = ?", (body.external_ref,)).fetchone()
+    created = False
+    if row:
+        user_id = row["id"]
+    elif body.create:
+        try:
+            user_id = conn.execute("INSERT INTO users(name, external_ref) VALUES (?, ?)",
+                                   (body.name, body.external_ref)).lastrowid
+            created = True
+        except pymysql.err.IntegrityError as e:
+            if e.args[0] != DUPLICATE_KEY:
+                raise
+            user_id = conn.execute("SELECT id FROM users WHERE external_ref = ?",
+                                   (body.external_ref,)).fetchone()["id"]
+    else:
+        raise HTTPException(404, "No data for this user yet")
+    
+    key = new_key()
+    conn.execute("INSERT INTO api_keys(user_id, key_hash) VALUES (?, ?)", (user_id, hash_key(key)))
+    conn.execute(
+        "UPDATE api_keys SET revoked = 1 WHERE user_id = ? AND revoked = 0 AND id NOT IN "
+        "(SELECT id FROM (SELECT id FROM api_keys WHERE user_id = ? AND revoked = 0 " 
+        "ORDER BY id DESC LIMIT ?) AS newest)", (user_id, user_id, MAX_ACTIVE_KEYS)
+    )
+    conn.commit()
+    return {"user_id": user_id, "api_key":key, "created": created}
+    
 #------------------------------------------------Checking if the user exists-------------------------------------------------
 @app.get("/me")
 def me(user_id: int = Depends(current_user), conn = Depends(get_conn)):
@@ -450,6 +485,25 @@ def predictions(month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])
         raise HTTPException(404, "No transactions yet; import a file or add one manually")
     return result
 
+def build_trend(conn, user_id: int, end_month: str, months: int = 6) -> list[dict]:
+    first = _month_add(end_month, -(months - 1))
+    after = _month_add(end_month, 1)
+    start, end = Date(int(first[:4]), int(first[5:7]), 1), Date(int(after[:4]), int(after[5:7]), 1)
+    found = {r["mo"]: r for r in conn.execute(
+        "SELECT DATE_FORMAT(date, '%Y-%m') As mo, "
+        "SUM(CASE WHEN amount_cents > 0 THEN amount_cents ELSE 0 END) AS income,"
+        "SUM(CASE WHEN amount_cents < 0 THEN -amount_cents ELSE 0 END) AS spent "
+        "FROM transactions WHERE user_id = ? AND date >= ? AND date < ? GROUP BY mo",
+        (user_id, start, end)
+    ).fetchall()}
+    out = []
+    for i in range(months):
+        mo = _month_add(first, i)
+        r = found.get(mo)
+        out.append({"month": mo, "income": (r["income"] if r else 0) / 100, "spent": (r["spent"] if r else 0) /100})
+    
+    return out
+
 #--------------------------Dashboard: everything the home page needs-----------------------------------------
 
 @app.get("/dashboard")
@@ -469,5 +523,6 @@ def dashboard(user_id: int = Depends(current_user), conn=Depends(get_conn)):
             from_ = None, to = None, category = None, account = None, fields = None,
             limit = 5, offset = 0, user_id = user_id, conn = conn) ["items"],
         "prediction": pred,
+        "trend": build_trend(conn, user_id, pred["month"]),
         }
 
