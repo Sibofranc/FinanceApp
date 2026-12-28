@@ -1,0 +1,262 @@
+﻿@model MVC_App.Models.DashboardVM
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Message"] = Model.Message;
+    ViewData["Error"] = Model.Error;
+}
+
+<h1 class="mb-3">Dashboard</h1>
+<partial name="_Alerts" />
+
+@if (!Model.Connected)
+{
+    @* ---------- nothing saved yet ---------- *@
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5>Get started</h5>
+                    <p>
+                        Upload a bank export (CSV, XML or XLS) or add transactions by hand. Your summary and charts appear here
+                        and stay saved to your account.
+                    </p>
+                    <a class="btn btn-primary" asp-controller="Budget" asp-action="Index">Upload a file</a>
+                    <a class="btn btn-outline-secondary" asp-controller="Transactions" asp-action="Index">Add manually</a>
+                </div>
+            </div>
+        </div>
+        @if (!Model.SignedIn)
+        {
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5>Have a key?</h5>
+                        <form asp-action="Connect" method="post">
+                            <label class="form-label" for="apiKey">Your API key</label>
+                            <input class="form-control mb-2" id="apiKey" name="apiKey" type="password" autocomplete="off" required />
+                            <button class="btn btn-outline-primary">Connect</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else if (!Model.HasData)
+{
+    <div class="alert alert-info">
+        You don't have any data yet.
+        <a asp-controller="Budget" asp-action="Index">Upload a file</a> or
+        <a asp-controller="Transactions" asp-action="Index">add a transaction</a> to see your charts here.
+    </div>
+}
+else
+{
+    var f = Model.Forecast!;
+
+    @if (!string.IsNullOrWhiteSpace(Model.Name))
+    {
+        <p class="text-muted">Welcome back, @Model.Name. Showing @Model.Period.</p>
+    }
+
+    @* ---------- headline numbers ---------- *@
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small">Balance (all accounts)</div>
+                    <div class="fs-4">@Model.NetWorth.ToString("N2")</div>
+                    <div class="small @(Model.NetWorthChange >= 0 ? "text-success" : "text-danger")">@Model.NetWorthChange.ToString("+#,##0.00;-#,##0.00;0.00") this month</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small">Income in @Model.Period</div>
+                    <div class="fs-4">@Model.Income.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small">Spent in @Model.Period</div>
+                    <div class="fs-4">@Model.Expenses.ToString("N2")</div>
+                    <div class="small text-muted">Projected: @f.ProjectedSpend.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small">Left over this month</div>
+                    <div class="fs-4 @(Model.MonthlySurplus >= 0 ? "text-success" : "text-danger")">@Model.MonthlySurplus.ToString("N2")</div>
+                    @if (Model.SavingsRate is not null)
+                    {
+                        <div class="small text-muted">Savings rate: @Model.SavingsRate.Value.ToString("0")%</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ---------- charts ---------- *@
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6>Where your money went in @Model.Period</h6>
+                    <div class="chart-box" style="position:relative;height:300px">
+                        <canvas id="categoryChart" role="img" aria-label="Doughnut chart of spending by category">Spending by category chart</canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6>Income vs spending, last 6 months</h6>
+                    <div class="chart-box" style="position:relative;height:300px">
+                        <canvas id="trendChart" role="img" aria-label="Bar chart of monthly income and spending">Income and spending chart</canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        @* ---------- budgets ---------- *@
+        <div class="col-lg-7">
+            <div class="d-flex justify-content-between"><h6>Budgets in @Model.Period</h6><a asp-controller="Budget" asp-action="Index">Manage</a></div>
+            @if (Model.Budget.Any())
+            {
+                @foreach (var b in Model.Budget)
+                {
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small">
+                            <span>@b.Category</span>
+                            <span>@b.Spent.ToString("N0") of @b.Limit.ToString("N0")</span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="@b.Category budget used" aria-valuenow="@b.PercentUsed" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar @b.BarClass" style="width:@b.PercentUsed%"></div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-muted">No budgets set yet. <a asp-controller="Budget" asp-action="Index">Set one</a> to track it here.</p>
+            }
+        </div>
+
+        @* ---------- forecast ---------- *@
+        <div class="col-lg-5">
+            <h6>Forecast</h6>
+            <p class="mb-1">
+                Next month (@f.NextMonth): about <strong>@f.NextMonthSpend.ToString("N2")</strong> spend,
+                net <strong>@f.NextMonthNet.ToString("N2")</strong>.
+            </p>
+            @if (Model.BudgetsNeedingAttention.Any())
+            {
+                <ul class="list-unstyled mt-2">
+                    @foreach (var b in Model.BudgetsNeedingAttention.Take(3))
+                    {
+                        <li>
+                            <span class="badge @(b.Status == "over" ? "bg-danger" : "bg-warning text-dark")">@(b.Status == "over" ? "Over" : "At risk")</span>
+                            @b.Category: projected @b.Projected?.ToString("N0") of @b.Limit.ToString("N0")
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+
+                <p class="text-muted mb-1">No budgeted category is on course to go over.</p>
+            }
+            <div class="text-muted small">Confidence: @f.Confidence</div>
+        </div>
+    </div>
+
+    @* ---------- recent transactions ---------- *@
+    <div class="d-flex justify-content-between"><h6>Recent transactions</h6><a asp-controller="Transactions" asp-action="Index">View all (@Model.TransactionCount)</a></div>
+    <div class="table-responsive">
+        <table class="table table-sm">
+            <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.RecentTransactions)
+                {
+                    <tr>
+                        <td>@t.Date</td>
+                        <td>@t.Description</td>
+                        <td>@t.Category</td>
+                        <td class="text-end @(t.Amount < 0 ? "text-danger" : "text-success")">@t.Amount.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!Model.SignedIn)
+    {
+        <form asp-action="Disconnect" method="post" class="mt-3"><button class="btn btn-sm btn-link text-muted">Disconnect this key</button></form>
+    }
+
+    @* The chart numbers travel as JSON. System.Text.Json escapes < > & ' as \uXXXX, so a category name
+       from an uploaded file can't break out of this script tag. *@
+    <script id="chart-data" type="application/json">@Json.Serialize(Model.Charts)</script>
+}
+
+@section Scripts {
+    @if (Model.Charts != null)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
+        <script>
+            (function () {
+                const holder = document.getElementById('chart-data');
+                if (!holder) return;
+
+                if (typeof Chart === 'undefined') {            // CDN blocked or offline: the tables still work
+                    document.querySelectorAll('.chart-box').forEach(b => b.textContent = 'Charts could not be loaded.');
+                    return;
+                }
+
+                const d = JSON.parse(holder.textContent);
+                const money = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const palette = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1'];
+
+                if (d.categoryValues.length) {
+                    new Chart(document.getElementById('categoryChart'), {
+                        type: 'doughnut',
+                        data: { labels: d.categoryLabels, datasets: [{ data: d.categoryValues, backgroundColor: palette, borderWidth: 1 }] },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'right' },
+                                tooltip: { callbacks: { label: c => ` ${c.label}: ${money(c.parsed)}` } }
+                            }
+                        }
+                    });
+                } else {
+                    document.getElementById('categoryChart').parentElement.textContent = 'No spending recorded this month.';
+                }
+
+                new Chart(document.getElementById('trendChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: d.trendMonths,
+                        datasets: [
+                            { label: 'Income', data: d.trendIncome, backgroundColor: '#59a14f' },
+                            { label: 'Spending', data: d.trendSpent, backgroundColor: '#e15759' }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true } },
+                        plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${money(c.parsed.y)}` } } }
+                    }
+                });
+            })();
+        </script>
+    }
+}

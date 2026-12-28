@@ -6,35 +6,47 @@ using Microsoft.AspNetCore.Identity;
 namespace MVC_App.Controllers
 {
     [Authorize]
-    public class DashboardController : Controller
+    public class DashboardController : BankDataControllerBase
     {
-        [HttpGet("/dashboard")]
-        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-        public IActionResult Index() => View("~/Views/Account/Dashboard.cshtml");
-    }
-
-    [ApiController]
-    [Authorize]
-    [Route("api/dashboard")]
-    public class DashboardApiController : ControllerBase
-    {
-        private readonly IDashboardService _dashboard;
         private readonly UserManager<ApplicationUser> _userManager;
-        public DashboardApiController(IDashboardService dashboard, UserManager<ApplicationUser> userManager) 
+        public DashboardController(BankDataClient bank, IApiKeyStore keys, UserManager<ApplicationUser> userManager) : base(bank, keys)
         {
-            _dashboard = dashboard;
             _userManager = userManager;
         }
-        [HttpGet]
+
+        [HttpGet("/dashboard")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-        public async Task<ActionResult<DashboardViewModel>> Get()
+        public async Task<IActionResult> Index()
+        {
+            var vm = new DashboardVM
+            {
+                Name = await FirstNameAsync(),
+                SignedIn = true,
+                Message = TempData["Message"] as string,
+                Error = TempData["Error"] as string
+            };
+
+            var key = ApiKey;
+            if (key == null) return View(vm);
+            vm.Connected = true;
+
+            try
+            {
+                var data = await Bank.GetDashboardAsync(key);
+                var full = DashboardVM.FromApi(data, vm.Name, signedIn: true);
+                full.Message = vm.Message;
+                full.Error = vm.Error;
+                return View(full);
+            }
+            catch (BankDataException e) { vm.Error = Describe(e); vm.Connected = ApiKey != null; }
+            catch (HttpRequestException) { vm.Error = "Could not Reach the bank data service."; }
+            return View(vm);
+        }
+
+        private async Task<string> FirstNameAsync()
         {
             var user = await _userManager.GetUserAsync(User);
-
-            if (user is null) return Unauthorized();
-
-            var firstName = user.FullName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).First();
-            return await _dashboard.BuildAsync(user.Id, firstName?? "there");
+            return user?.FullName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
         }
-    }
+    }    
 }

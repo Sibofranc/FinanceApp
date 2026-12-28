@@ -1,0 +1,123 @@
+﻿@model MVC_App.Models.TransactionsVm
+@{
+    ViewData["Title"] = "Transactions";
+    ViewData["Message"] = Model.Message;
+    ViewData["Error"] = Model.Error;
+}
+
+<h1 class="mb-3">Transactions</h1>
+<partial name="_Alerts" />
+
+@* ---------- ADD MANUALLY ---------- *@
+<div class="card mb-4">
+    <div class="card-body">
+        <h6>Add a transaction manually</h6>
+        <form asp-action="Add" method="post" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label" for="date">Date</label>
+                <input class="form-control" id="date" type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="description">Description</label>
+                <input class="form-control" id="description" name="description" maxlength="255" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="category">Category</label>
+                <input class="form-control" id="category" name="category" maxlength="64" placeholder="Groceries" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="amount">Amount</label>
+                <input class="form-control" id="amount" type="number" name="amount" min="0.01" step="0.01" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="isExpense">Type</label>
+                <select class="form-select" id="isExpense" name="isExpense">
+                    <option value="true">Expense</option>
+                    <option value="false">Income</option>
+                </select>
+            </div>
+            <div class="col-md-1"><button class="btn btn-primary w-100">Add</button></div>
+        </form>
+    </div>
+</div>
+
+@if (!Model.Connected)
+{
+    <div class="alert alert-info">
+        No transactions yet. Add one above or <a asp-controller="Budget" asp-action="Index">upload a bank file</a>.
+    </div>
+}
+else
+{
+    @* ---------- FILTERS ---------- *@
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-md-3"><input class="form-control" type="date" name="dateFrom" value="@Model.DateFrom" aria-label="From date" /></div>
+        <div class="col-md-3"><input class="form-control" type="date" name="dateTo" value="@Model.DateTo" aria-label="To date" /></div>
+        <div class="col-md-3"><input class="form-control" name="category" value="@Model.Category" placeholder="Category" aria-label="Category" /></div>
+        <div class="col-md-3">
+            <button class="btn btn-outline-secondary">Filter</button>
+            <a class="btn btn-link" asp-action="Index">Clear</a>
+        </div>
+    </form>
+
+    @* ---------- LIST ---------- *@
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr><th>Date</th><th>Description</th><th>Category</th><th>Account</th><th class="text-end">Amount</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Items)
+                {
+                    <tr>
+                        <td>@t.Date</td>
+                        <td>@t.Description</td>
+                        <td>@t.Category</td>
+                        <td>@t.Account</td>
+                        <td class="text-end @(t.Amount < 0 ? "text-danger" : "text-success")">@t.Amount.ToString("N2")</td>
+                        <td class="text-end">
+                            @if (string.Equals(t.Source, "manual", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <form asp-action="Delete" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@t.Id" />
+                                    <input type="hidden" name="dateFrom" value="@Model.DateFrom" />
+                                    <input type="hidden" name="dateTo" value="@Model.DateTo" />
+                                    <input type="hidden" name="category" value="@Model.Category" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            onclick="return confirm('Delete this transaction?')">
+                                        Delete
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">imported</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!Model.Items.Any())
+    {
+        <p class="text-muted">No transactions match.</p>
+    }
+
+    @* ---------- PAGER ---------- *@
+    <nav class="d-flex gap-2">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-page="@(Model.Page - 1)"
+               asp-route-dateFrom="@Model.DateFrom" asp-route-dateTo="@Model.DateTo" asp-route-category="@Model.Category">Previous</a>
+        }
+        @if (Model.HasNext)
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-page="@(Model.Page + 1)"
+               asp-route-dateFrom="@Model.DateFrom" asp-route-dateTo="@Model.DateTo" asp-route-category="@Model.Category">Next</a>
+        }
+        <span class="text-muted small align-self-center">Page @Model.Page</span>
+    </nav>
+}

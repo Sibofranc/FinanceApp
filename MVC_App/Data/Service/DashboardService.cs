@@ -6,7 +6,7 @@ namespace MVC_App.Data.Service
 {
     public interface IDashboardService
     {
-        Task<DashboardViewModel> BuildAsync(string userId, string displayName);
+        Task<DashboardVM> BuildAsync(string userId, string displayName);
 
     }
 
@@ -29,7 +29,7 @@ namespace MVC_App.Data.Service
             _db = db;
             _econ = econ;
         }
-        public async Task<DashboardViewModel> BuildAsync(string userId, string displayName)
+        public async Task<DashboardVM> BuildAsync(string userId, string displayName)
         {
             var monthStart = new DateTime(DateTime.UtcNow.Year, 
                 DateTime.UtcNow.Month, 1);
@@ -40,12 +40,12 @@ namespace MVC_App.Data.Service
                 .Select(g => new { g.Key, Total = -g.Sum(t => t.Amount) })
                 .ToDictionaryAsync(x => x.Key, x => x.Total);
             var income = await _db.Transactions.Where(t => t.UserId == userId && t.Date >= monthStart && t.Amount > 0)
-                .SumAsync(t => (double?)t.Amount) ?? 0;
+                .SumAsync(t => (decimal?)t.Amount) ?? 0;
 
             var econ = await _econ.GetCurrentAsync();
             var spent = spendByCategory.Values.Sum();
 
-            return new DashboardViewModel
+            return new DashboardVM
             {
                 Name = displayName,
                 Period = monthStart.ToString("MMMM yyyy"),
